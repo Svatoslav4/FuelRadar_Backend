@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: fuelradar-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fuelradar
+      POSTGRES_PASSWORD: fuelradar_dev_password
+      POSTGRES_DB: fuelradar
+    ports:
+      - "5432:5432"
+    volumes:
+      - fuelradar_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fuelradar -d fuelradar"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  fuelradar_postgres_data:

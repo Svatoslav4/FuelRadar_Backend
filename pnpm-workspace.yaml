@@ -1,0 +1,8 @@
+strictDepBuilds: false
+allowBuilds:
+  '@prisma/client': false
+  '@prisma/engines': false
+  bcrypt: false
+  prisma: false
+minimumReleaseAgeExclude:
+  - '@nestjs/swagger@12.1.1'

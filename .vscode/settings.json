@@ -1,0 +1,11 @@
+{
+    "prisma.pinToPrisma6": true,
+    "prisma.scriptRunner": "pnpm",
+    "prisma.enableDiagnostics": false,
+
+    // Files outside tsconfig.json (prisma/seed.mjs, dist/**) get an "inferred" project whose default
+    // moduleResolution is node10, which TypeScript 6 reports as deprecated. Match the real config instead.
+    "js/ts.implicitProjectConfig.module": "NodeNext",
+    "js/ts.implicitProjectConfig.target": "ES2023",
+    "typescript.tsdk": "node_modules/typescript/lib"
+}

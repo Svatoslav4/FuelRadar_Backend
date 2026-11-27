@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FuelType {
+  GASOLINE_92
+  GASOLINE_95
+  GASOLINE_95_PLUS
+  GASOLINE_98
+  GASOLINE_100
+  DIESEL
+  DIESEL_PLUS
+  LPG
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum StationStatus {
+  ACTIVE
+  INACTIVE
+  TEMPORARILY_CLOSED
+}
+
+enum SyncRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  UNAVAILABLE
+  UNKNOWN
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  firstname    String?
+  lastname     String?
+  role         UserRole @default(USER)
+
+  favorites     Favorite[]
+  refreshTokens RefreshToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Network {
+  id      String  @id @default(uuid())
+  name    String  @unique
+  slug    String  @unique
+  logoUrl String?
+
+  stations Station[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("networks")
+}
+
+model Station {
+  id        String        @id @default(uuid())
+  name      String
+  address   String
+  region    String?
+  city      String
+  latitude  Decimal       @db.Decimal(10, 7)
+  longitude Decimal       @db.Decimal(10, 7)
+  status    StationStatus @default(ACTIVE)
+
+  /// Set for stations imported from an external source (e.g. "wog"); null for manually created ones.
+  externalSource String?
+  externalId     String?
+
+  networkId String
+  network   Network @relation(fields: [networkId], references: [id])
+
+  prices        FuelPrice[]
+  favorites     Favorite[]
+  availabilities FuelAvailability[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([city])
+  @@index([networkId])
+  @@index([latitude, longitude])
+  @@unique([externalSource, externalId])
+  @@map("stations")
+}
+
+model FuelPrice {
+  id       String   @id @default(uuid())
+  fuelType FuelType
+  price    Decimal  @db.Decimal(8, 2)
+  currency String   @default("UAH")
+
+  source     String
+  observedAt DateTime
+  createdAt  DateTime @default(now())
+
+  stationId String
+  station   Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@index([stationId, fuelType, observedAt])
+  @@map("fuel_prices")
+}
+
+model FuelAvailability {
+  id         String             @id @default(uuid())
+  fuelType   FuelType
+  status     AvailabilityStatus @default(UNKNOWN)
+  source     String?
+  observedAt DateTime           @default(now())
+
+  stationId String
+  station   Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([stationId, fuelType, observedAt])
+  @@index([observedAt])
+  @@map("fuel_availabilities")
+}
+
+model Favorite {
+  id String @id @default(uuid())
+
+  userId    String
+  stationId String
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, stationId])
+  @@map("favorites")
+}
+
+model FuelSyncRun {
+  id     String        @id @default(uuid())
+  source String
+  status SyncRunStatus @default(RUNNING)
+
+  stationsSeen        Int @default(0)
+  stationsCreated     Int @default(0)
+  stationsUpdated     Int @default(0)
+  stationsDeactivated Int @default(0)
+  pricesCreated       Int @default(0)
+  availabilityCreated Int @default(0)
+  detailErrors        Int @default(0)
+  error               String?
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([source, startedAt])
+  @@map("fuel_sync_runs")
+}
